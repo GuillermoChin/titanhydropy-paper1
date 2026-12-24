@@ -1,10 +1,11 @@
 """
 reproduce/run_all.py — Paper 1 (snapshot inmutable)
 ===================================================
-Regenera TODAS las figuras y todos los numeros del Paper 1 con un solo comando.
+Regenera TODAS las figuras y todos los resultados de simulacion del Paper 1 con
+un solo comando.
 
-    python reproduce/run_all.py                 # corrida completa (~10 min)
-    python reproduce/run_all.py --quick         # version rapida (~1 min)
+    python reproduce/run_all.py                 # corrida completa (~2 h)
+    python reproduce/run_all.py --quick         # version rapida (~6 min)
     python reproduce/run_all.py --outdir DIR
 
 DETERMINISMO. El modelo NO usa numeros aleatorios: es completamente
@@ -55,6 +56,8 @@ from utils.visualizer import (plot_amplification_curve,  # noqa: E402
 from validation.analytic import dam_break_exact, star_depth  # noqa: E402
 from validation.conservation import ConservationMonitor, convergence_order  # noqa: E402
 from validation.mms import default_mms_1d, default_mms_2d  # noqa: E402
+# Experimentos anadidos en la revision mayor (mismo directorio que este script)
+from reproduce_revision import corre_revision, guarda_parcial, log  # noqa: E402
 
 SEMILLA = 20250101
 
@@ -505,6 +508,8 @@ def main() -> int:
     ap.add_argument("--quick", action="store_true",
                     help="resoluciones reducidas (para el test de reproduccion)")
     ap.add_argument("--outdir", default=None)
+    ap.add_argument("--resume", action="store_true",
+                    help="reanudar desde numbers.partial.json del outdir")
     args = ap.parse_args()
 
     np.random.seed(SEMILLA)   # el modelo es determinista; semilla por protocolo
@@ -536,14 +541,30 @@ def main() -> int:
             "reference_depths": {k: v[0] for k, v in REFERENCE_DEPTHS.items()},
             "to_verify": audit_provenance(),
         },
-        "gate1_well_balanced": exp_well_balanced(),
-        "gate2_conservation": exp_conservacion(),
-        "gate3_dambreak": exp_dambreak(outdir, args.quick),
-        "gate4_mms": exp_mms(outdir, args.quick),
-        "inverse_barometer": exp_barometro_inverso(),
-        "gate5_sweep": exp_barrido(outdir, args.quick),
-        "consistency_2d_1d": exp_consistencia_2d_1d(),
     }
+
+    # Reanudacion: lo ya calculado en una corrida interrumpida no se repite.
+    parcial = outdir / "numbers.partial.json"
+    if args.resume and parcial.is_file():
+        previo = json.loads(parcial.read_text(encoding="utf-8"))
+        if previo.get("meta", {}).get("quick") == bool(args.quick):
+            numeros.update({k: v for k, v in previo.items() if k != "meta"})
+            log(f"reanudando: {len(numeros) - 1} secciones ya calculadas")
+    secciones = (
+        ("gate1_well_balanced", lambda: exp_well_balanced()),
+        ("gate2_conservation", lambda: exp_conservacion()),
+        ("gate3_dambreak", lambda: exp_dambreak(outdir, args.quick)),
+        ("gate4_mms", lambda: exp_mms(outdir, args.quick)),
+        ("inverse_barometer", lambda: exp_barometro_inverso()),
+        ("gate5_sweep", lambda: exp_barrido(outdir, args.quick)),
+        ("consistency_2d_1d", lambda: exp_consistencia_2d_1d()),
+    )
+    for clave, func in secciones:
+        if clave not in numeros:
+            numeros[clave] = func()
+            guarda_parcial(outdir, numeros)
+    # Experimentos de la revision mayor. En modo rapido solo los baratos.
+    corre_revision(numeros, outdir, args.quick)
 
     destino = outdir / "numbers.json"
     # `newline` EXPLICITO: sin el, en Windows cada salto sale como CRLF y en

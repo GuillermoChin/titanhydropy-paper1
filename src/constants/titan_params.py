@@ -239,6 +239,29 @@ OBSERVED_FRONT_SPEED = (2.0, 10.0, TO_VERIFY,
 # lados de F = 1, de modo que el máximo sea identificable y no un extremo del eje.
 SWEEP_SPEED_RANGE = (2.0, 20.0)
 
+# DECISIÓN DE DISEÑO DEL EXPERIMENTO. Densidades del líquido [kg/m^3]
+# de la sensibilidad a la densidad pedida en la revisión del Paper 1.
+# Como SWEEP_SPEED_RANGE, NO lleva estatus de verificación ni sale en
+# audit_provenance(): no afirma cuál es la densidad de los mares, solo hasta dónde
+# se barre. Acota DEFAULT_FLUID (450, TO_VERIFY) y ETHANE_RICH_REFERENCE (615.2).
+DENSITY_SENSITIVITY_RANGE = (450.0, 550.0, 650.0)
+
+# PARÁMETROS LIBRES DE SENSIBILIDAD — NO SON DATOS DE TITÁN.
+# Coeficiente de Manning n [s m^-1/3] para la sensibilidad a la fricción de la
+# revisión del Paper 1 (decisión del autor del 18 de noviembre del 2026). No existe ningún
+# valor medido para lechos de hidrocarburos en Titán: son valores TERRESTRES
+# usados para acotar la sensibilidad, y por eso quedan en TO_VERIFY y salen en
+# audit_provenance(). Formato: (valor, estatus, fuente).
+N_MANNING_BAJO = (0.025, TO_VERIFY,
+                  "PARAMETRO LIBRE, no dato de Titan: valor estandar de "
+                  "modelacion de tsunamis terrestres. Fuente indicada por el "
+                  "autor: Bricker et al. 2015, Coast. Eng. J. 57(2), 1550005, "
+                  "doi:10.1142/S0578563415500059 [VERIFICAR pag.]; Cardenas y "
+                  "Catalan 2022, GeoHazards 3(4), 25")
+N_MANNING_ALTO = (0.050, TO_VERIFY,
+                  "PARAMETRO LIBRE, no dato de Titan: 2x el estandar, cota "
+                  "deliberadamente generosa (prueba de estres). SIN FUENTE")
+
 # Calibración de la batimetría de Lorenz et al. 2014 (Icarus 237, 9-15),
 # Apéndice A: mapa de 325 filas x 270 columnas.
 LORENZ_BATHYMETRY = {
@@ -357,6 +380,12 @@ def audit_provenance() -> list[str]:
         if status == TO_VERIFY:
             pending.append(f"REFERENCE_DEPTHS['{k}']: {src}")
     pending.append(f"OBSERVED_FRONT_SPEED: {OBSERVED_FRONT_SPEED[3]}")
+    # Parámetros libres de sensibilidad: no son datos, pero una
+    # cantidad que dependa de ellos debe llevar la etiqueta igual que las demás.
+    for nombre, (_, status, src) in (("N_MANNING_BAJO", N_MANNING_BAJO),
+                                     ("N_MANNING_ALTO", N_MANNING_ALTO)):
+        if status == TO_VERIFY:
+            pending.append(f"{nombre}: {src}")
     # SWEEP_SPEED_RANGE NO aparece aquí a propósito: es una decisión de diseño
     # del experimento, no un dato que verificar contra una fuente primaria.
     return pending

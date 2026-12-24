@@ -9,7 +9,12 @@ obtener el termino fuente del momento.
 
 ADVERTENCIA FISICA: ningun coeficiente de friccion de fondo esta medido para
 los mares de Titan. Estos modelos son parametros libres del estudio de
-sensibilidad, NO constantes fisicas. Por eso no viven en titan_params.py.
+sensibilidad, NO constantes fisicas. Por eso no viven en titan_params.py, con
+una sola excepcion: los dos coeficientes de Manning de la sensibilidad a la
+friccion en el canal, N_MANNING_BAJO y N_MANNING_ALTO, que si estan en
+titan_params.py, marcados TO_VERIFY como parametros libres (no datos de Titan)
+para que la etiqueta viaje con toda cantidad que dependa de ellos. Ver
+PROVENANCE.md, seccion 5 bis.
 """
 
 from __future__ import annotations

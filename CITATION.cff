@@ -5,8 +5,10 @@ abstract: >-
   Frozen, self-contained code snapshot supporting the manuscript
   "TitanHydroPy: a validated open-source nonlinear shallow-water framework
   for barometrically forced long waves in Titan's hydrocarbon seas."
-  Regenerates every figure and every number reported in the paper from a
-  single command, with no external data and no network access.
+  Regenerates every figure and every simulation result of the paper from a
+  single command, with no external data and no network access. Version
+  1.0.2 adds the experiments of the revised manuscript; every number of
+  1.0.1 is reproduced bit for bit.
 type: software
 authors:
   - family-names: "Chin-Canche"
@@ -14,8 +16,8 @@ authors:
     affiliation: "Instituto Tecnológico Superior de Calkiní (ITESCAM), Calkiní, Campeche, Mexico"
     orcid: "https://orcid.org/0000-0003-2104-6625"
 license: MIT
-version: "1.0.1"
-date-released: "2026-09-11"
+version: "1.0.2"
+date-released: "2026-12-24"
 keywords:
   - Titan
   - meteotsunami
